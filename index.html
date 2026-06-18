@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fantaci+ - Leyendas Mágicas</title>
+    <style>
+        :root {
+            --primary: #a855f7;
+            --primary-glow: rgba(168, 85, 247, 0.6);
+            --secondary: #ec4899;
+            --bg-dark: #090514;
+            --glass: rgba(15, 10, 30, 0.75);
+            --border-glass: rgba(255, 255, 255, 0.1);
+            --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            font-family: var(--font-main);
+            color: #fff;
+            cursor: default;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #020105;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            background: radial-gradient(circle at center, rgba(26,15,46,0.8) 0%, var(--bg-dark) 100%);
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(1.02);
+        }
+
+        .glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.1);
+            padding: 40px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .logo-container {
+            margin-bottom: 30px;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .logo-text {
+            font-size: 3.5rem;
+            font-weight: 900;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #fff 0%, #d8b4fe 40%, #a855f7 70%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 20px var(--primary-glow));
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .nickname-input {
+            width: 100%;
+            padding: 16px 20px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(168, 85, 247, 0.3);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1.1rem;
+            text-align: center;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .nickname-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px var(--primary-glow);
+            background: rgba(255,255,255,0.08);
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px 25px;
+            margin: 12px 0;
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #fff;
+            background: linear-gradient(90deg, #9333ea, #ec4899);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(236, 72, 153, 0.5), 0 0 15px var(--primary-glow);
+            filter: brightness(1.1);
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .sub-panel {
+            display: none;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            text-align: left;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .sub-panel h3 { margin-bottom: 15px; font-size: 1.2rem; color: #d8b4fe; }
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+
+        select {
+            background: #150f2e;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 5px 10px;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        #loading-screen, #match-loading-screen { background: var(--bg-dark); }
+        
+        .spinner-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255, 255, 255, 0.05);
+            border-top: 5px solid var(--primary);
+            border-right: 5px solid var(--secondary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            filter: drop-shadow(0 0 10px var(--primary-glow));
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            margin-top: 30px;
+            overflow: hidden;
+            position: relative;
+        }
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            box-shadow: 0 0 10px var(--primary);
+        }
+        #tip-text, .loading-status { margin-top: 15px; font-size: 0.9rem; color: #94a3b8; font-style: italic; }
+        .loading-status { font-weight: bold; color: #d8b4fe; text-transform: uppercase; letter-spacing: 1.5px; text-align: center;}
+
+        .skin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; }
+        .skin-card {
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+        .skin-card.active { border-color: var(--primary); background: rgba(168, 85, 247, 0.2); }
+
+        #hud {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .hud-top, .hud-bottom { display: flex; justify-content: space-between; align-items: flex-start; width: 100%; }
+        .hud-bottom { align-items: flex-end; }
+        .hud-panel { background: rgba(10, 5, 25, 0.75); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.08); padding: 15px; border-radius: 14px; pointer-events: auto; }
+
+        .player-status { display: flex; flex-direction: column; gap: 5px; min-width: 220px; }
+        
+        .profile-title { 
+            font-weight: 800; 
+            font-size: 1.25rem; 
+            color: #fff; 
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 10px #a855f7, 0 0 20px #ec4899;
+            animation: textGlow 2s ease-in-out infinite alternate;
+        }
+        @keyframes textGlow {
+            from { text-shadow: 0 0 8px rgba(168,85,247,0.8), 0 0 15px rgba(236,72,153,0.6); }
+            to { text-shadow: 0 0 18px rgba(168,85,247,1), 0 0 30px rgba(236,72,153,0.9); }
+        }
+
+        .evolution-title { font-size: 0.85rem; color: #d8b4fe; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; }
+        .rank-badge { color: #f59e0b; font-weight: bold; font-size: 0.9rem; background: rgba(245,158,11,0.15); padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(245,158,11,0.3); }
+        .bar-wrapper { width: 100%; height: 12px; background: rgba(0,0,0,0.4); border-radius: 6px; overflow: hidden; position: relative; border: 1px solid rgba(255,255,255,0.1); }
+        .bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #06b6d4, #3b82f6); }
+        .level-badge { position: absolute; right: 8px; top: -3px; font-size: 0.8rem; font-weight: bold; color: #50e3c2; }
+        .points-display { font-size: 0.8rem; color: #cbd5e1; font-weight: 600; margin-top: 2px; }
+
+        .leaderboard { min-width: 260px; max-height: 290px; overflow: hidden; }
+        .leaderboard h3 { font-size: 0.95rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; margin-bottom: 8px; text-transform: uppercase; color: #f43f5e; letter-spacing: 0.5px; }
+        .leaderboard-item { display: flex; justify-content: space-between; font-size: 0.8rem; padding: 2.5px 0; color: #cbd5e1; }
+        .leaderboard-item.self { color: #f59e0b; font-weight: bold; background: rgba(245, 158, 11, 0.1); border-radius: 4px; padding: 2.5px 4px; }
+
+        .skill-container { display: flex; align-items: center; gap: 15px; }
+        .skill-slot {
+            width: 60px; height: 60px;
+            background: linear-gradient(135deg, rgba(147, 51, 234, 0.4), rgba(236, 72, 153, 0.4));
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .skill-slot .key { position: absolute; top: -8px; left: -8px; background: #fff; color: #000; font-size: 0.7rem; font-weight: 900; padding: 2px 6px; border-radius: 5px; }
+        .skill-slot .cooldown-overlay { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(0,0,0,0.65); border-radius: 10px; }
+        .skill-name { font-size: 0.7rem; font-weight: bold; text-align: center; }
+
+        .navigation-panel { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        #minimap { width: 140px; height: 140px; background: rgba(5, 2, 15, 0.9); border: 2px solid rgba(255,255,255,0.15); border-radius: 10px; }
+        .biome-badge { font-size: 0.8rem; font-weight: bold; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; background: rgba(255,255,255,0.1); }
+
+        #event-banner {
+            position: absolute; top: 100px; left: 50%; transform: translateX(-50%);
+            padding: 12px 30px; background: linear-gradient(90deg, transparent, rgba(236, 72, 153, 0.8), transparent);
+            font-size: 1.4rem; font-weight: bold; text-transform: uppercase; opacity: 0; transition: opacity 0.4s ease; z-index: 4; pointer-events: none;
+        }
+        #event-banner.active { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- PANTALLA DE CARGA INITIAL -->
+        <div id="loading-screen" class="screen">
+            <div class="logo-container"><h1 class="logo-text">Fantaci+</h1></div>
+            <div style="width: 300px; text-align: center;">
+                <p style="font-size: 1.1rem; font-weight: 600;">Cargando Estructuras del Reino...</p>
+                <div class="progress-bar-container"><div id="loading-bar" class="progress-bar"></div></div>
+                <p id="tip-text">Preparando motor gráfico antilag y filtros de sonido.</p>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE CARGA REAL ANTES DE ENTRAR A LA PARTIDA -->
+        <div id="match-loading-screen" class="screen hidden">
+            <div class="glass-panel spinner-container">
+                <div class="spinner"></div>
+                <div class="loading-status" id="load-status-text">Sincronizando Servidor...</div>
+                <div class="progress-bar-container" style="margin-top:15px; width:80%;"><div id="match-loading-bar" class="progress-bar"></div></div>
+                <p style="font-size: 0.95rem; color: #cbd5e1;" id="load-sub-text">Estabilizando bots del Top y cargando macro terreno...</p>
+            </div>
+        </div>
+
+        <!-- MENÚ PRINCIPAL -->
+        <div id="main-menu" class="screen hidden">
+            <div class="glass-panel">
+                <div class="logo-container"><h1 class="logo-text">Fantaci+</h1></div>
+                <div class="input-group">
+                    <input type="text" id="nickname" class="nickname-input" placeholder="Nombre de tu Criatura" maxlength="14" value="Dennis Ronald">
+                </div>
+                <button id="btn-play" class="btn">Ingresar al Reino</button>
+                <div class="menu-grid">
+                    <button class="btn btn-secondary" onclick="Menu.toggleSubPanel('panel-skins')">Aspectos</button>
+                    <button class="btn btn-secondary" onclick="Menu.toggleSubPanel('panel-settings')">Ajustes</button>
+                </div>
+
+                <div id="panel-skins" class="sub-panel">
+                    <h3>Selecciona tu Aura de Cuerpo</h3>
+                    <div class="skin-grid" id="skin-container"></div>
+                </div>
+
+                <div id="panel-settings" class="sub-panel">
+                    <h3>Configuración</h3>
+                    <div class="setting-row">
+                        <label>Calidad Gráfica</label>
+                        <select id="cfg-quality"><option value="high">Premium (Efectos)</option><option value="low">Rendimiento</option></select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="event-banner">¡Lluvia de Energía Cósmica!</div>
+
+        <!-- HUD EN JUEGO -->
+        <div id="hud" class="hidden">
+            <div class="hud-top">
+                <div class="hud-panel player-status">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div class="profile-title" id="hud-name">Tu Nombre</div>
+                        <span class="rank-badge" id="hud-rank">Top: #200</span>
+                    </div>
+                    <div class="evolution-title" id="hud-evo">Hada Pequeña</div>
+                    <div class="bar-wrapper">
+                        <div id="hud-xp-fill" class="bar-fill"></div>
+                        <span id="hud-level" class="level-badge">Nivel 1</span>
+                    </div>
+                    <div class="points-display" id="hud-points">Puntos: 100</div>
+                </div>
+                <div class="hud-panel leaderboard">
+                    <h3>Top 10 Servidor</h3>
+                    <div id="leaderboard-list"></div>
+                </div>
+            </div>
+
+            <div class="hud-bottom">
+                <div class="hud-panel skill-container">
+                    <div class="skill-slot">
+                        <span class="key">ESPACIO</span>
+                        <div id="skill-cooldown" class="cooldown-overlay"></div>
+                        <span class="skill-name" id="hud-skill-name">Impulso</span>
+                    </div>
+                    <div style="color: #94a3b8; font-size: 0.8rem;">
+                        <span style="color:#fff; font-weight:bold;">Clic Der:</span> Turbo (Pierde masa)<br>
+                        <span style="color:#fff; font-weight:bold;">Mouse:</span> Dirección de Cabeza
+                    </div>
+                </div>
+                <div class="navigation-panel">
+                    <span id="hud-biome" class="biome-badge">Macro Servidor (200)</span>
+                    <canvas id="minimap"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURACIÓN GLOBAL ---
+        const CONFIG = {
+            worldSize: 10000,
+            maxFood: 3500,
+            maxBots: 199,
+            fps: 60,
+            segmentSpacing: 5,
+            skins: [
+                { id: 'cristal', name: 'Cristal', color1: '#a5f3fc', color2: '#06b6d4', glow: '#22d3ee' },
+                { id: 'oro', name: 'Oro Puro', color1: '#fbbf24', color2: '#d97706', glow: '#fbbf24' },
+                { id: 'galaxia', name: 'Galaxia', color1: '#c084fc', color2: '#6366f1', glow: '#a855f7' },
+                { id: 'angel', name: 'Ángel', color1: '#ffffff', color2: '#cbd5e1', glow: '#fef08a' }
+            ],
+            evolutions: [
+                { minLvl: 1, name: "✨ Hada Pequeña" },
+                { minLvl: 10, name: "🦊 Zorro Mágico" },
+                { minLvl: 25, name: "🦅 Ave Celestial" },
+                { minLvl: 50, name: "🐉 Dragón Arcano" },
+                { minLvl: 100, name: "👑 Guardián Fantaci" }
+            ],
+            botNames: [
+                'Zeus_Worm', 'DotaProPlayer', 'SlitherKing', 'WormMaster', 'NeonLight', 'ShadowViper', 
+                'IncaGamer', 'AlphaPredator', 'CuscoWorm', 'Hyperion', 'Apex_Glider', 'Titan_Slayer',
+                'Starlink_User', 'GusanoSupremo', 'Infinity_Tail', 'Mist_Walker', 'Kael_Thas', 'Mirana_Arrow',
+                'Viper_Strike', 'Pudge_Hook', 'Invoker_Sun', 'Phantom_W', 'Sven_God', 'Riki_Back', 'Techies_Boom'
+            ]
+        };
+
+        // --- SINTETIZADOR DE AUDIO ---
+        const AudioSynth = {
+            ctx: null, sfxVolume: 0.25, lastKillTime: 0,
+            init() { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} },
+            playSFX(type) {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (type === 'kill') {
+                    if (now - this.lastKillTime < 0.15) return;
+                    this.lastKillTime = now;
+
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    gain.gain.setValueAtTime(this.sfxVolume, now);
+
+                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.exponentialRampToValueAtTime(40, now + 0.3);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now); osc.stop(now + 0.3);
+                }
+            }
+        };
+
+        // --- SISTEMA DE PARTÍCULAS ---
+        const ParticleSystem = {
+            particles: [],
+            spawn(x, y, color, size, speedX, speedY, maxLife) {
+                this.particles.push({x, y, color, size, speedX, speedY, life: maxLife, maxLife});
+            },
+            update() {
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    let p = this.particles[i];
+                    p.x += p.speedX; p.y += p.speedY; p.life--;
+                    if (p.life <= 0) this.particles.splice(i, 1);
+                }
+            },
+            draw(ctx, camX, camY) {
+                ctx.save();
+                for (let p of this.particles) {
+                    let sx = p.x - camX + window.innerWidth / 2;
+                    let sy = p.y - camY + window.innerHeight / 2;
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.life / p.maxLife;
+                    ctx.beginPath(); ctx.arc(sx, sy, p.size, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.restore();
+            }
+        };
+
+        // --- CLASE BASE: CRIATURA ---
+        class WormCreature {
+            constructor(id, x, y, name, skin) {
+                this.id = id;
+                this.name = name;
+                this.skin = skin;
+                this.level = 1;
+                this.xp = 0;
+                this.maxXp = 100;
+                this.score = 100;
+                this.angle = 0;
+                this.targetAngle = 0;
+                this.speed = 5.2; // Modificado: Incrementado de 3.2 a 5.2 para mayor agilidad básica
+                this.isBoosting = false;
+                this.isBot = true;
+
+                this.segments = [];
+                this.baseLength = 30; 
+                this.radius = 9;     
+
+                for (let i = 0; i < this.baseLength; i++) {
+                    this.segments.push({ x: x - i * CONFIG.segmentSpacing, y: y });
+                }
+            }
+
+            get head() { return this.segments[0]; }
+
+            updateEvo() {
+                let currentEvo = CONFIG.evolutions[0];
+                for (let evo of CONFIG.evolutions) {
+                    if (this.level >= evo.minLvl) currentEvo = evo;
+                }
+                return currentEvo;
+            }
+
+            updateMechanics() {
+                this.updateEvo();
+                this.radius = 9 + Math.sqrt(this.score - 100) * 0.28;
+
+                let currentSpeed = this.speed;
+                if (this.isBoosting && this.score > 150) {
+                    currentSpeed *= 2.2; // Modificado: Incrementado el multiplicador de turbo de 1.8 a 2.2
+                    this.score -= 0.15; 
+                    this.xp -= 0.08;
+                    if (Math.random() < 0.12) {
+                        Game.food.push({ x: this.head.x - Math.cos(this.angle)*40, y: this.head.y - Math.sin(this.angle)*40, color: this.skin.color2, value: 3, size: 3 });
+                    }
+                }
+
+                let angleDiff = this.targetAngle - this.angle;
+                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                this.angle += angleDiff * 0.16; // Modificado: Incrementada la velocidad de rotación/giro de 0.11 a 0.16 para mejor respuesta
+
+                let nextX = this.head.x + Math.cos(this.angle) * currentSpeed;
+                let nextY = this.head.y + Math.sin(this.angle) * currentSpeed;
+
+                if (nextX < 0 || nextX > CONFIG.worldSize || nextY < 0 || nextY > CONFIG.worldSize) {
+                    Game.destroyCreature(this, this.head.x, this.head.y);
+                    return;
+                }
+
+                this.segments[0] = { x: nextX, y: nextY };
+
+                for (let i = 1; i < this.segments.length; i++) {
+                    let prev = this.segments[i - 1];
+                    let curr = this.segments[i];
+                    let dx = prev.x - curr.x;
+                    let dy = prev.y - curr.y;
+                    let dist = Math.hypot(dx, dy);
+
+                    let dynamicSpacing = CONFIG.segmentSpacing + (this.radius * 0.12);
+
+                    if (dist > dynamicSpacing) {
+                        let factor = dynamicSpacing / dist;
+                        curr.x = prev.x - dx * factor;
+                        curr.y = prev.y - dy * factor;
+                    }
+                }
+
+                let targetLength = this.baseLength + Math.floor(this.score / 18);
+                while (this.segments.length < targetLength) {
+                    let last = this.segments[this.segments.length - 1];
+                    this.segments.push({ x: last.x, y: last.y });
+                }
+
+                if (this.xp >= this.maxXp) {
+                    this.xp = 0;
+                    this.level++;
+                    this.maxXp = 100 + (this.level * 20);
+                }
+            }
+
+            draw(ctx, camX, camY) {
+                let viewW = window.innerWidth;
+                let viewH = window.innerHeight;
+
+                ctx.save();
+                for (let i = this.segments.length - 1; i > 0; i--) {
+                    let seg = this.segments[i];
+                    let sx = seg.x - camX + viewW / 2;
+                    let sy = seg.y - camY + viewH / 2;
+
+                    if (sx < -50 || sx > viewW + 50 || sy < -50 || sy > viewH + 50) continue;
+
+                    let segRadius = this.radius * (1 - (i / this.segments.length) * 0.3);
+                    if (segRadius < 3.5) segRadius = 3.5;
+
+                    ctx.fillStyle = (i % 2 === 0) ? this.skin.color1 : this.skin.color2;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, segRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                let hx = this.head.x - camX + viewW / 2;
+                let hy = this.head.y - camY + viewH / 2;
+
+                if (!(hx < -50 || hx > viewW + 50 || hy < -50 || hy > viewH + 50)) {
+                    ctx.fillStyle = this.skin.color1;
+                    if (Game.quality === 'high') {
+                        ctx.shadowBlur = this.radius * 0.4;
+                        ctx.shadowColor = this.skin.glow;
+                    }
+                    ctx.beginPath();
+                    ctx.arc(hx, hy, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+
+                    ctx.save();
+                    ctx.translate(hx, hy);
+                    ctx.rotate(this.angle);
+
+                    let eyeOffset = this.radius * 0.35;
+                    let eyeRadius = this.radius * 0.24;
+                    let pupilRadius = eyeRadius * 0.52;
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath(); ctx.arc(this.radius * 0.25, -eyeOffset, eyeRadius, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(this.radius * 0.25, eyeOffset, eyeRadius, 0, Math.PI * 2); ctx.fill();
+                    
+                    ctx.fillStyle = '#000000';
+                    ctx.beginPath(); ctx.arc(this.radius * 0.35, -eyeOffset, pupilRadius, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(this.radius * 0.35, eyeOffset, pupilRadius, 0, Math.PI * 2); ctx.fill();
+
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = Math.max(1.8, this.radius * 0.12);
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.arc(this.radius * 0.42, 0, this.radius * 0.38, -Math.PI * 0.22, Math.PI * 0.22, false);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 11px var(--font-main)';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${this.name} (Lvl ${this.level})`, hx, hy - this.radius - 10);
+                ctx.restore();
+            }
+        }
+
+        // --- IA INTELIGENTE ---
+        class SmartBot extends WormCreature {
+            constructor(id, x, y, name, skin) {
+                super(id, x, y, name, skin);
+                this.decisionTimer = 0;
+            }
+
+            think() {
+                this.decisionTimer--;
+                if (this.decisionTimer <= 0) {
+                    this.decisionTimer = 10 + Math.random() * 15; // Modificado: Decisiones un poco más rápidas por el aumento de velocidad general
+
+                    let closestFood = null;
+                    let minDistFood = Infinity;
+
+                    for (let i = 0; i < Game.food.length; i += 8) { 
+                        let f = Game.food[i];
+                        if(!f) continue;
+                        let d = Math.hypot(f.x - this.head.x, f.y - this.head.y);
+                        if (d < minDistFood && d < 600) {
+                            minDistFood = d;
+                            closestFood = f;
+                        }
+                    }
+
+                    let danger = false;
+                    for (let ent of Game.entities) {
+                        if (ent.id === this.id) continue;
+                        
+                        let dHead = Math.hypot(ent.head.x - this.head.x, ent.head.y - this.head.y);
+                        if (dHead > 600) continue;
+
+                        for (let k = 0; k < ent.segments.length; k += 4) {
+                            let seg = ent.segments[k];
+                            let d = Math.hypot(seg.x - this.head.x, seg.y - this.head.y);
+                            if (d < (this.radius + ent.radius + 35)) {
+                                this.targetAngle = Math.atan2(this.head.y - seg.y, this.head.x - seg.x);
+                                danger = true;
+                                if(Math.random() < 0.05) this.isBoosting = true;
+                                break;
+                            }
+                        }
+                        if (danger) break;
+                    }
+
+                    if (!danger) {
+                        this.isBoosting = false;
+                        if (closestFood) {
+                            this.targetAngle = Math.atan2(closestFood.y - this.head.y, closestFood.x - this.head.x);
+                        } else {
+                            this.targetAngle += (Math.random() - 0.5) * 1.2;
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- MOTOR PRINCIPAL ---
+        const Game = {
+            canvas: null, ctx: null, state: 'LOADING',
+            player: null, entities: [], food: [],
+            camera: { x: 5000, y: 5000 }, quality: 'high',
+            selectedSkin: CONFIG.skins[0],
+
+            init() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+
+                AudioSynth.init();
+                this.setupInputs();
+                this.spawnFood(CONFIG.maxFood);
+
+                let progress = 0;
+                let loadInterval = setInterval(() => {
+                    progress += 5;
+                    document.getElementById('loading-bar').style.width = progress + '%';
+                    if (progress >= 100) {
+                        clearInterval(loadInterval);
+                        Menu.showMainMenu();
+                    }
+                }, 20);
+
+                this.loop();
+            },
+
+            resizeCanvas() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            },
+
+            setupInputs() {
+                window.addEventListener('mousemove', e => {
+                    if (this.state !== 'PLAYING' || !this.player) return;
+                    let dx = e.clientX - window.innerWidth / 2;
+                    let dy = e.clientY - window.innerHeight / 2;
+                    this.player.targetAngle = Math.atan2(dy, dx);
+                });
+                window.addEventListener('mousedown', e => {
+                    if (this.state === 'PLAYING' && this.player) this.player.isBoosting = true;
+                });
+                window.addEventListener('mouseup', e => {
+                    if (this.state === 'PLAYING' && this.player) this.player.isBoosting = false;
+                });
+                window.addEventListener('contextmenu', e => e.preventDefault());
+            },
+
+            spawnFood(amount) {
+                let colors = ['#10b981', '#06b6d4', '#f97316', '#3b82f6', '#ec4899', '#eab308'];
+                for (let i = 0; i < amount; i++) {
+                    let rx = Math.random() * CONFIG.worldSize;
+                    let ry = Math.random() * CONFIG.worldSize;
+                    let color = colors[Math.floor(Math.random() * colors.length)];
+                    this.food.push({ x: rx, y: ry, color: color, value: 12 + Math.random() * 12, size: 3.5 + Math.random() * 2.5 });
+                }
+            },
+
+            startSession() {
+                document.getElementById('main-menu').classList.add('hidden');
+                
+                const matchLoadScreen = document.getElementById('match-loading-screen');
+                const matchBar = document.getElementById('match-loading-bar');
+                const statusText = document.getElementById('load-status-text');
+                const subText = document.getElementById('load-sub-text');
+                
+                matchLoadScreen.classList.remove('hidden');
+                matchBar.style.width = '0%';
+                this.state = 'MATCH_LOADING';
+
+                const nameInput = document.getElementById('nickname').value || 'Tu Nombre';
+                this.quality = document.getElementById('cfg-quality').value;
+
+                let loadProgress = 0;
+                let phases = [
+                    { pct: 25, status: "Generando Macro Terreno...", sub: "Dibujando matrices estables y cuadrículas antilag..." },
+                    { pct: 55, status: "Instanciando Red de IA (200 Bots)...", sub: "Calculando trayectorias iniciales del Top Global..." },
+                    { pct: 85, status: "Sembrando Alimentos Espectrales...", sub: "Distribuyendo orbes de masa a lo largo de 10k unidades..." },
+                    { pct: 100, status: "Sincronización Completa", sub: "Estabilizando cámara y HUD del jugador..." }
+                ];
+
+                let phaseIdx = 0;
+
+                let sessionInterval = setInterval(() => {
+                    loadProgress += 2.5;
+                    matchBar.style.width = loadProgress + '%';
+
+                    if (phases[phaseIdx] && loadProgress >= phases[phaseIdx].pct) {
+                        statusText.innerText = phases[phaseIdx].status;
+                        subText.innerText = phases[phaseIdx].sub;
+
+                        if (phaseIdx === 0) {
+                            this.food = [];
+                            this.spawnFood(CONFIG.maxFood);
+                        } else if (phaseIdx === 1) {
+                            this.player = new WormCreature('player', 4000 + Math.random() * 2000, 4000 + Math.random() * 2000, nameInput, this.selectedSkin);
+                            this.player.isBot = false;
+                            this.entities = [this.player];
+
+                            let initialTopScores = [95000, 80000, 68000, 55000, 42000, 31000, 22000, 15000, 9000, 5000];
+                            for (let i = 0; i < CONFIG.maxBots; i++) {
+                                let rx = Math.random() * CONFIG.worldSize;
+                                let ry = Math.random() * CONFIG.worldSize;
+                                let randSkin = CONFIG.skins[Math.floor(Math.random() * CONFIG.skins.length)];
+                                let bName = CONFIG.botNames[i % CONFIG.botNames.length] + '_' + i;
+                                
+                                let bot = new SmartBot('bot_' + i, rx, ry, bName, randSkin);
+                                if (i < 10) {
+                                    bot.score = initialTopScores[i];
+                                    bot.level = Math.floor(bot.score / 600);
+                                } else {
+                                    bot.score = 100 + Math.random() * 2000;
+                                    bot.level = 1 + Math.floor(Math.random() * 3);
+                                }
+                                this.entities.push(bot);
+                            }
+                        } else if (phaseIdx === 2) {
+                            this.camera.x = this.player.head.x;
+                            this.camera.y = this.player.head.y;
+                        }
+                        phaseIdx++;
+                    }
+
+                    if (loadProgress >= 100) {
+                        clearInterval(sessionInterval);
+                        matchLoadScreen.classList.add('hidden');
+                        document.getElementById('hud').classList.remove('hidden');
+                        document.getElementById('hud-name').innerText = this.player.name;
+                        this.state = 'PLAYING';
+                    }
+                }, 80);
+            },
+
+            destroyCreature(creature, lastX, lastY) {
+                let bodyWidth = creature.radius;
+
+                creature.segments.forEach((seg, idx) => {
+                    if (idx % 3 === 0) { 
+                        let angleRandom = Math.random() * Math.PI * 2;
+                        let distanceRandom = Math.random() * bodyWidth * 0.5;
+                        this.food.push({
+                            x: seg.x + Math.cos(angleRandom) * distanceRandom,
+                            y: seg.y + Math.sin(angleRandom) * distanceRandom,
+                            color: (idx % 2 === 0) ? creature.skin.color1 : creature.skin.color2,
+                            value: 25 + (creature.level * 2),
+                            size: 4 + Math.min(5, bodyWidth * 0.14)
+                        });
+                    }
+                });
+
+                for (let k = 0; k < 20; k++) {
+                    ParticleSystem.spawn(creature.head.x, creature.head.y, creature.skin.glow, 5, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, 20);
+                }
+
+                AudioSynth.playSFX('kill');
+
+                if (creature.id === 'player') {
+                    this.gameOver();
+                } else {
+                    let index = this.entities.indexOf(creature);
+                    if (index > -1) this.entities.splice(index, 1);
+
+                    let rx, ry;
+                    if (lastX > CONFIG.worldSize / 2) {
+                        rx = Math.random() * (CONFIG.worldSize * 0.25);
+                    } else {
+                        rx = CONFIG.worldSize * 0.75 + Math.random() * (CONFIG.worldSize * 0.25);
+                    }
+
+                    if (lastY > CONFIG.worldSize / 2) {
+                        ry = Math.random() * (CONFIG.worldSize * 0.25);
+                    } else {
+                        ry = CONFIG.worldSize * 0.75 + Math.random() * (CONFIG.worldSize * 0.25);
+                    }
+
+                    let randSkin = CONFIG.skins[Math.floor(Math.random() * CONFIG.skins.length)];
+                    let nextBotIndex = Math.floor(Math.random() * 1000);
+                    let bName = CONFIG.botNames[Math.floor(Math.random() * CONFIG.botNames.length)] + '_' + nextBotIndex;
+                    
+                    let newBot = new SmartBot(creature.id, rx, ry, bName, randSkin);
+                    newBot.score = 100; 
+                    newBot.level = 1;   
+                    newBot.xp = 0;
+                    this.entities.push(newBot);
+                }
+            },
+
+            loop() {
+                requestAnimationFrame(() => this.loop());
+                this.update();
+                this.draw();
+            },
+
+            update() {
+                if (this.state !== 'PLAYING') return;
+
+                // Modificado: El suavizado de cámara subió a 0.14 (antes 0.09) para no quedarse atrás con la nueva velocidad
+                this.camera.x += (this.player.head.x - this.camera.x) * 0.14;
+                this.camera.y += (this.player.head.y - this.camera.y) * 0.14;
+
+                ParticleSystem.update();
+
+                for (let i = this.entities.length - 1; i >= 0; i--) {
+                    let ent = this.entities[i];
+                    if (ent.isBot) ent.think();
+                    ent.updateMechanics();
+
+                    for (let j = this.food.length - 1; j >= 0; j--) {
+                        let f = this.food[j];
+                        let dist = Math.hypot(f.x - ent.head.x, f.y - ent.head.y);
+                        if (dist < ent.radius + f.size) {
+                            ent.score += f.value * 0.65;
+                            ent.xp += f.value * 0.4;
+                            this.food.splice(j, 1);
+                        }
+                    }
+                }
+
+                for (let i = this.entities.length - 1; i >= 0; i--) {
+                    let entA = this.entities[i];
+
+                    for (let j = 0; j < this.entities.length; j++) {
+                        let entB = this.entities[j];
+                        if (entA.id === entB.id) continue;
+
+                        let dHead = Math.hypot(entB.head.x - entA.head.x, entB.head.y - entA.head.y);
+                        if(dHead > 400) continue; 
+
+                        for (let k = 0; k < entB.segments.length; k += 2) {
+                            let seg = entB.segments[k];
+                            let dist = Math.hypot(seg.x - entA.head.x, seg.y - entA.head.y);
+
+                            if (dist < (entA.radius * 0.82 + entB.radius * 0.82)) {
+                                this.destroyCreature(entA, entA.head.x, entA.head.y);
+                                return; 
+                            }
+                        }
+                    }
+                }
+
+                if (this.food.length < CONFIG.maxFood) this.spawnFood(CONFIG.maxFood - this.food.length);
+                this.updateHUD();
+            },
+
+            updateHUD() {
+                if (!this.player) return;
+                const currentEvo = this.player.updateEvo();
+                
+                document.getElementById('hud-evo').innerText = currentEvo.name;
+                document.getElementById('hud-level').innerText = `Nivel ${this.player.level}`;
+                
+                let xpPct = (this.player.xp / this.player.maxXp) * 100;
+                document.getElementById('hud-xp-fill').style.width = `${Math.min(100, xpPct)}%`;
+                document.getElementById('hud-points').innerText = `Puntos: ${Math.floor(this.player.score)} / Próxima Lvl: ${Math.floor(this.player.maxXp)}`;
+
+                let sorted = [...this.entities].sort((a,b) => b.score - a.score);
+                
+                let playerRank = sorted.findIndex(e => e.id === this.player.id) + 1;
+                document.getElementById('hud-rank').innerText = `Top: #${playerRank} / ${this.entities.length + 1}`;
+
+                let top10 = sorted.slice(0, 10);
+                let html = '';
+                top10.forEach((e, idx) => {
+                    let isSelf = e.id === this.player.id ? 'self' : '';
+                    html += `<div class="leaderboard-item ${isSelf}"><span>${idx+1}. ${e.name}</span><span>${Math.floor(e.score)}</span></div>`;
+                });
+                document.getElementById('leaderboard-list').innerHTML = html;
+
+                this.drawMinimap(top10);
+            },
+
+            drawMinimap(top10Entities) {
+                let mCanvas = document.getElementById('minimap');
+                let mCtx = mCanvas.getContext('2d');
+                mCtx.clearRect(0,0, mCanvas.width, mCanvas.height);
+                mCtx.fillStyle = 'rgba(5, 2, 15, 0.9)';
+                mCtx.fillRect(0,0, mCanvas.width, mCanvas.height);
+
+                mCtx.strokeStyle = 'rgba(168, 85, 247, 0.4)';
+                mCtx.lineWidth = 1.5;
+                mCtx.strokeRect(0, 0, mCanvas.width, mCanvas.height);
+
+                top10Entities.forEach(ent => {
+                    if (ent.id !== 'player') { 
+                        let bx = (ent.head.x / CONFIG.worldSize) * mCanvas.width;
+                        let by = (ent.head.y / CONFIG.worldSize) * mCanvas.height;
+                        
+                        mCtx.fillStyle = '#f59e0b'; 
+                        mCtx.beginPath();
+                        mCtx.arc(bx, by, 2.5, 0, Math.PI * 2);
+                        mCtx.fill();
+                    }
+                });
+
+                if (this.player) {
+                    let px = (this.player.head.x / CONFIG.worldSize) * mCanvas.width;
+                    let py = (this.player.head.y / CONFIG.worldSize) * mCanvas.height;
+                    
+                    mCtx.fillStyle = '#ec4899'; 
+                    mCtx.beginPath();
+                    mCtx.arc(px, py, 4, 0, Math.PI * 2);
+                    mCtx.fill();
+                    
+                    mCtx.strokeStyle = '#ffffff';
+                    mCtx.lineWidth = 1;
+                    mCtx.stroke();
+                }
+            },
+
+            draw() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                if (this.state !== 'PLAYING' && this.state !== 'MATCH_LOADING') return;
+
+                let camX = this.camera.x;
+                let camY = this.camera.y;
+                let viewW = this.canvas.width;
+                let viewH = this.canvas.height;
+
+                this.ctx.save();
+                this.ctx.fillStyle = '#060212';
+                this.ctx.fillRect(0 - camX + viewW/2, 0 - camY + viewH/2, CONFIG.worldSize, CONFIG.worldSize);
+
+                this.ctx.strokeStyle = '#ef4444';
+                this.ctx.lineWidth = 6;
+                if (this.quality === 'high') {
+                    this.ctx.shadowBlur = 15;
+                    this.ctx.shadowColor = '#ef4444';
+                }
+                this.ctx.strokeRect(0 - camX + viewW/2, 0 - camY + viewH/2, CONFIG.worldSize, CONFIG.worldSize);
+                this.ctx.shadowBlur = 0; 
+
+                this.ctx.strokeStyle = 'rgba(255,255,255,0.015)';
+                this.ctx.lineWidth = 1;
+                
+                let startX = Math.max(0, Math.floor((camX - viewW) / 200) * 200);
+                let endX = Math.min(CONFIG.worldSize, Math.ceil((camX + viewW) / 200) * 200);
+                let startY = Math.max(0, Math.floor((camY - viewH) / 200) * 200);
+                let endY = Math.min(CONFIG.worldSize, Math.ceil((camY + viewH) / 200) * 200);
+
+                for (let x = startX; x <= endX; x += 200) {
+                    this.ctx.beginPath(); this.ctx.moveTo(x - camX + viewW/2, startY - camY + viewH/2); this.ctx.lineTo(x - camX + viewW/2, endY - camY + viewH/2); this.ctx.stroke();
+                }
+                for (let y = startY; y <= endY; y += 200) {
+                    this.ctx.beginPath(); this.ctx.moveTo(startX - camX + viewW/2, y - camY + viewH/2); this.ctx.lineTo(endX - camX + viewW/2, y - camY + viewH/2); this.ctx.stroke();
+                }
+                this.ctx.restore();
+
+                this.ctx.save();
+                for (let f of this.food) {
+                    let fx = f.x - camX + viewW/2;
+                    let fy = f.y - camY + viewH/2;
+                    if (fx < -20 || fx > viewW + 20 || fy < -20 || fy > viewH + 20) continue;
+
+                    this.ctx.fillStyle = f.color;
+                    this.ctx.beginPath(); this.ctx.arc(fx, fy, f.size, 0, Math.PI * 2); this.ctx.fill();
+                }
+                this.ctx.restore();
+
+                this.entities.forEach(e => e.draw(this.ctx, camX, camY));
+                ParticleSystem.draw(this.ctx, camX, camY);
+            },
+
+            gameOver() {
+                this.state = 'GAMEOVER';
+                document.getElementById('hud').classList.add('hidden');
+                let banner = document.getElementById('event-banner');
+                banner.innerText = "¡COLISIÓN DETECTADA! REINICIANDO...";
+                banner.classList.add('active');
+                
+                setTimeout(() => {
+                    banner.classList.remove('active');
+                    Menu.showMainMenu();
+                }, 2200);
+            }
+        };
+
+        // --- INTERFAZ ---
+        const Menu = {
+            showMainMenu() {
+                Game.state = 'MENU';
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('main-menu').classList.remove('hidden');
+                this.renderSkins();
+            },
+            toggleSubPanel(id) {
+                let p = document.getElementById(id);
+                let visible = p.style.display === 'block';
+                document.querySelectorAll('.sub-panel').forEach(sp => sp.style.display = 'none');
+                p.style.display = visible ? 'none' : 'block';
+            },
+            renderSkins() {
+                let container = document.getElementById('skin-container');
+                container.innerHTML = '';
+                CONFIG.skins.forEach(s => {
+                    let card = document.createElement('div');
+                    card.className = `skin-card ${Game.selectedSkin.id === s.id ? 'active' : ''}`;
+                    card.style.background = `linear-gradient(135deg, ${s.color1}, ${s.color2})`;
+                    card.innerText = s.name;
+                    card.onclick = () => {
+                        document.querySelectorAll('.skin-card').forEach(c => c.classList.remove('active'));
+                        card.classList.add('active');
+                        Game.selectedSkin = s;
+                    };
+                    container.appendChild(card);
+                });
+            }
+        };
+
+        window.onload = () => { Game.init(); document.getElementById('btn-play').addEventListener('click', () => Game.startSession()); };
+    </script>
+</body>
+</html>
